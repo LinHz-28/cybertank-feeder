@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#041628">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="連上 CyberTank，左右傾斜手機，餵食 CoreS3 裡的魚。">
+<link rel="icon" href="data:,">
+<title>賽博魚缸・飼料罐 | CyberTank</title>
+<style>
+*{box-sizing:border-box}
+:root{--sea:#62f6da;--cool:#a6c4d2;--gold:#ffbd63;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;color:#effdff;background:#031321}
+body,h1,p{margin:0}
+body{min-height:100vh;min-height:100svh;overflow-x:hidden;background:radial-gradient(ellipse at 34% 35%,#0c4a60 0%,#082940 31%,#051b30 57%,#031322 83%);isolation:isolate}
+svg{display:block;pointer-events:none}
+.sea,.rays,#bubbles,.seabed{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.sea{z-index:-1}
+.rays{background:repeating-conic-gradient(from 152deg at 47% -29%,#48edff00 0deg 6deg,#88faff0e 9deg,#56e4ff00 15deg,#45dfff06 17deg,#58e4ff00 20deg);mask-image:linear-gradient(black,transparent 82%);filter:blur(8px)}
+.seabed{width:100%;height:100%;inset:auto 0 0}
+#bubbles b{position:absolute;border:1px solid #99edf557;border-radius:50%;box-shadow:inset 1px 1px 2px #98f6ff44;animation:rise 9s ease-in-out infinite alternate;opacity:.52}
+#bubbles b:after{content:"";position:absolute;top:15%;left:20%;width:24%;height:23%;border-radius:50%;background:#d0fcff}
+@keyframes rise{to{translate:8px -40px;opacity:.9}}
+.shell{width:min(100% - 100px,1100px);margin:auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding:36px 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;letter-spacing:.15em;font:bold 17px/1 Arial,sans-serif}
+.brand svg{width:40px;color:var(--sea)}
+.brand span span{color:var(--sea)}
+#badge{display:flex;align-items:center;gap:8px;color:#c6dfeb;font-size:14px;letter-spacing:.06em}
+#badge:before{content:"";width:8px;height:8px;background:#98acbd;border-radius:50%;box-shadow:0 0 0 4px #a1cad014}
+#badge.on:before{background:var(--sea);box-shadow:0 0 12px 2px #4fffd666}
+#badge.busy:before{background:var(--gold)}
+main{flex:1;display:grid;grid-template-columns:54% 42%;gap:0 4%;grid-template-rows:1fr auto 1fr;align-content:center;align-items:center;margin:35px auto;width:100%}
+.heading{grid-column:2;grid-row:1;align-self:end}
+h1{font-size:clamp(37px,4vw,56px);line-height:1.28;letter-spacing:.08em;font-weight:750}
+.eyebrow{font:700 12px/1.2 Arial,sans-serif;letter-spacing:.23em;color:var(--sea);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.eyebrow:before{content:"";height:2px;width:26px;background:currentColor}
+#visual{grid-column:1;grid-row:1 / 4;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+#canWrap{position:relative;display:flex;align-items:center;justify-content:center;isolation:isolate;width:100%;height:clamp(290px,48vh,456px);user-select:none;-webkit-user-select:none}
+#canWrap:before{content:"";position:absolute;inset:-12% 0;background:radial-gradient(ellipse closest-side,#15919d47,transparent);z-index:-1}
+#canWrap:after{content:"";position:absolute;bottom:.3%;width:48%;height:7%;background:radial-gradient(ellipse closest-side,#020f208c,transparent);z-index:-1}
+#can{height:92%;max-width:88%;aspect-ratio:254/334;position:relative;will-change:transform;touch-action:pan-y;cursor:grab;transform-origin:50% 50%;outline-offset:8px}
+#can:active{cursor:grabbing}
+#can>svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 22px #0003)}
+#can .port{position:absolute;top:7%;width:1px;height:1px;pointer-events:none}
+#portL{left:12%}#portR{right:12%}
+.pellet{position:absolute;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fffccd,#ffb32f 48%,#e86515);box-shadow:0 0 8px #ff992b99;pointer-events:none}
+.tilt{width:min(85%,360px);text-align:center;position:relative;margin:12px auto 0}
+.ticks{width:100%;height:22px;position:relative;margin:0 auto}
+.ticks svg{width:100%;height:100%}
+#needle{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);background:var(--sea);box-shadow:0 0 10px #53f8e9b0;width:3px;height:21px;border-radius:5px}
+#tiltReadout{display:block;font:600 29px/1.15 "Segoe UI",Arial,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;margin-top:5px}
+#tiltReadout.active{color:var(--gold)}
+#tiltHint{font-size:13px;line-height:1.6;color:var(--cool);letter-spacing:.04em;margin-top:4px}
+.controls{grid-column:2;grid-row:2;max-width:415px}
+.lead{font-size:17px;line-height:1.75;color:#cee5ef;margin:14px 0 23px}
+.lead strong{color:var(--gold);font-weight:650}
+button{width:100%;line-height:1.1;font-family:inherit;font-size:17px;font-weight:650;letter-spacing:.05em;border-radius:17px;position:relative;display:flex;align-items:center;justify-content:center;gap:11px;min-height:60px;border:1px solid #7bf4de55;color:#c1fff2;background:#123848;cursor:pointer;transition:filter .18s,transform .18s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button+button{margin-top:12px}
+button.primary{background:linear-gradient(102deg,#60f3d0,#67e6f2);color:#032e36;border:1px solid #a4fff3;box-shadow:0 5px 24px #1de6cf20}
+button:disabled{cursor:default;color:#8ca9bc;background:#113044a1;border-color:#779eb539;box-shadow:none}
+button:enabled:hover{filter:brightness(1.07)}
+button:enabled:active{transform:scale(.98)}
+button svg{height:24px;width:24px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+button .step{position:absolute;left:19px;border:1.5px solid currentColor;border-radius:50%;display:grid;place-items:center;font:600 12px/1 Arial;width:21px;height:21px}
+button.done .step{display:none}
+#status{font-size:15px;line-height:1.55;margin:16px 0 0;min-height:1.55em;letter-spacing:.02em;color:#b0d3e4;overflow-wrap:anywhere}
+#status.ok{color:var(--sea)}#status.err{color:#ffad9b}
+footer{font-size:13px;color:#92b6cb;line-height:1.6;text-align:center}
+@media(max-width:740px){
+ body{background:radial-gradient(ellipse 85% 57% at 50% 32%,#0f5368 0%,#092e48 49%,#051e33 78%,#041525 110%)}
+ .shell{width:min(100% - 40px,480px);padding:max(20px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom))}
+ .brand{font-size:14px;gap:8px}.brand svg{width:34px}
+ #badge{font-size:13px}
+ main{display:flex;flex-direction:column;gap:0;justify-content:center;margin:clamp(14px,3svh,36px) auto 14px;text-align:center}
+ .heading,.controls,#visual{width:100%;max-width:100%;align-self:center}
+ h1{font-size:clamp(28px,4svh,36px);letter-spacing:.12em}
+ .eyebrow{display:none}
+ #canWrap{height:clamp(208px,36svh,390px);max-height:84vw;margin-top:clamp(10px,1.8svh,20px)}
+ #can{height:95%}
+ .tilt{width:min(78%,305px);margin-top:clamp(6px,1.3svh,14px)}
+ .ticks{height:18px}#needle{height:18px}
+ #tiltReadout{font-size:24px;margin-top:3px}
+ #tiltHint{margin-top:2px;font-size:12px}
+ .lead{font-size:15px;margin:clamp(10px,2svh,20px) 0 13px}
+ button{min-height:clamp(49px,6.8svh,60px);font-size:16px;border-radius:15px}
+ button+button{margin-top:10px}
+ #status{font-size:14px;margin-top:12px}
+ footer{font-size:12px}
+}
+@media(max-height:730px) and (max-width:740px){
+ .shell{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ main{margin:12px auto 10px}
+ #canWrap{height:clamp(155px,calc(100svh - 398px),265px);margin-top:7px}
+ h1{font-size:26px}.lead{margin:8px 0 10px}#status{margin-top:9px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .shell{width:92%;padding:12px 0}main{display:grid;grid-template-columns:46% 52%;gap:0 2%;margin:8px auto;text-align:center}
+ .heading{align-self:end}.eyebrow{display:none}h1{font-size:24px}
+ #visual{grid-row:1/4}#canWrap{height:clamp(135px,48svh,240px);margin:0}.tilt{margin-top:5px}.ticks{height:12px}#needle{height:12px}#tiltReadout{font-size:18px}
+ .controls{max-width:none}.lead{font-size:13px;margin:7px 0 9px}button{min-height:44px;font-size:14px}button .step{left:10px}#status{margin-top:7px;font-size:13px}
+ footer{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sea" aria-hidden="true">
+ <div class="rays"></div><div id="bubbles"></div>
+ <svg class="seabed" viewBox="0 0 1000 820" preserveAspectRatio="none">
+  <defs>
+   <linearGradient id="dusk" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#041e30" stop-opacity="0"/><stop offset="1" stop-color="#020f1d" stop-opacity=".9"/></linearGradient>
+   <g id="weed" fill="#011120"><path d="M6 0Q77-55 44-147Q76-98 58-53Q85-87 86-119Q101-68 30 0M20 0Q39-45 8-103Q7-70 13-50L0-72V0"/></g>
+   <g id="school" fill="#63c2d8" opacity=".14"><path id="minnow" d="M0 0Q18-16 37-1L48-9 46 8 37 2Q17 15 0 0"/><use href="#minnow" transform="translate(48,-20) scale(.62)"/><use href="#minnow" transform="translate(59,12) scale(.78)"/></g>
+  </defs>
+  <use href="#school" transform="translate(50,275)"/><use href="#school" transform="translate(932,433) scale(-.86,.86)"/>
+  <path d="M0 702Q140 724 241 762T581 781T1000 688V820H0" fill="#073149" opacity=".42"/>
+  <path d="M0 760Q240 814 530 798T1000 739V820H0" fill="#041524"/>
+  <use href="#weed" transform="translate(0,820) scale(1.1,1.7)"/><use href="#weed" transform="translate(158,820) scale(-.78,.8)"/><use href="#weed" transform="translate(1000,820) scale(-1.2,2.1)"/><use href="#weed" transform="translate(844,820) scale(.8,.95)"/>
+  <path fill="url(#dusk)" d="M0 600H1000V820H0Z"/>
+ </svg>
+</div>
+<div class="shell">
+<header>
+ <div class="brand"><svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16C12 1 26 1 35 16C26 31 12 31 3 16ZM35 16 45 6V26Z"/><circle cx="14" cy="15" r="2.2" fill="currentColor" stroke="none"/><path d="m22 12 4 4-4 4"/></svg><span>CYBER<span>TANK</span></span></div>
+ <span id="badge">尚未連線</span>
+</header>
+<main>
+ <div class="heading"><div class="eyebrow">CYBERTANK &nbsp;/&nbsp; FEEDER</div><h1>賽博魚缸飼料罐</h1></div>
+ <section id="visual" aria-label="飼料罐與傾角">
+  <div id="canWrap">
+   <div id="can" role="img" aria-label="魚飼料罐，尚未連線時可左右拖曳預覽">
+    <i class="port" id="portL"></i><i class="port" id="portR"></i>
+    <svg viewBox="0 0 254 334" aria-hidden="true">
+     <defs>
+      <linearGradient id="glass"><stop stop-color="#4fbbcd" stop-opacity=".7"/><stop offset=".05" stop-color="#58bfdf" stop-opacity=".18"/><stop offset=".16" stop-color="#a2edee" stop-opacity=".38"/><stop offset=".52" stop-color="#99edfb" stop-opacity=".05"/><stop offset=".91" stop-color="#62c4d7" stop-opacity=".22"/><stop offset="1" stop-color="#a7eeff" stop-opacity=".5"/></linearGradient>
+      <linearGradient id="lid"><stop stop-color="#af4716"/><stop offset=".05" stop-color="#e46f1e"/><stop offset=".18" stop-color="#ffb352"/><stop offset=".35" stop-color="#ffc970"/><stop offset=".62" stop-color="#ff9c31"/><stop offset=".87" stop-color="#ed6815"/><stop offset="1" stop-color="#a83f12"/></linearGradient>
+      <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff3b5"/><stop offset=".5" stop-color="#ffae44"/><stop offset="1" stop-color="#d54a13"/></linearGradient>
+      <linearGradient id="paper"><stop stop-color="#a47639"/><stop offset=".06" stop-color="#e4b864"/><stop offset=".22" stop-color="#ffedaa"/><stop offset=".42" stop-color="#fff6c8"/><stop offset=".74" stop-color="#ffe497"/><stop offset=".94" stop-color="#d49849"/><stop offset="1" stop-color="#99612b"/></linearGradient>
+      <linearGradient id="tide"><stop stop-color="#087781"/><stop offset=".32" stop-color="#45d9c2"/><stop offset=".72" stop-color="#22bfbb"/><stop offset="1" stop-color="#076075"/></linearGradient>
+      <linearGradient id="shine"><stop stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
+      <radialGradient id="grain" cx=".33" cy=".22" r=".8"><stop stop-color="#ffe48e"/><stop offset=".45" stop-color="#ffa433"/><stop offset=".87" stop-color="#e76717"/><stop offset="1" stop-color="#9a3511"/></radialGradient>
+      <pattern id="ridges" width="6.5" height="20" patternUnits="userSpaceOnUse"><path stroke="#852809" stroke-width="2.1" opacity=".5" d="M0 0V20"/><path stroke="#fff1a4" stroke-width="1.5" opacity=".43" d="M2 0V20"/></pattern>
+      <path id="body" d="M43 45H211V61C211 74 230 71 230 94V288Q230 315 207 317Q127 325 47 317Q24 315 24 288V94C24 71 43 74 43 61Z"/>
+      <clipPath id="inside"><use href="#body"/></clipPath>
+     </defs>
+     <use href="#body" fill="#0b3449" fill-opacity=".55" stroke="#abf3ff" stroke-opacity=".87" stroke-width="3.2"/>
+     <g clip-path="url(#inside)">
+      <use href="#body" fill="url(#glass)"/>
+      <g id="food">
+       <path d="M-110 97Q-40 105 45 93T215 96T360 91V530H-110Z" fill="#942e12"/>
+       <g id="grains"></g>
+      </g>
+      <path fill="url(#glass)" opacity=".8" d="M24 59H230V293Q230 310 212 311Q130 319 42 311Q24 310 24 293Z"/>
+      <path d="M30 297Q38 311 56 310Q127 316 198 310Q219 311 224 297" fill="none" stroke="#073953" stroke-width="5" opacity=".54"/>
+      <path d="M40 311Q127 324 214 311" stroke="#c6f8ff" stroke-width="2.5" fill="none" opacity=".8"/>
+      <path d="M23 126Q127 138 231 126V270Q127 283 23 270Z" fill="#411900" opacity=".35" transform="translate(0,4)"/>
+      <path d="M23 123Q127 135 231 123V270Q127 283 23 270Z" fill="url(#paper)"/>
+      <path d="M23 129Q127 141 231 129M23 265Q127 278 231 265" fill="none" stroke="#053548" stroke-width="2"/>
+      <g fill="#06374b" text-anchor="middle" font-family="Arial, sans-serif">
+       <text x="127" y="151" font-size="9" letter-spacing="3.4" font-weight="bold">CYBERTANK</text>
+       <text x="127" y="184" font-size="36" textLength="168" lengthAdjust="spacingAndGlyphs" font-weight="1000" letter-spacing="-1.5">FISH FOOD</text>
+      </g>
+      <path d="M23 226Q45 210 71 225T125 224T178 225T232 221V259Q127 274 23 259Z" fill="url(#tide)"/>
+      <path d="M23 244Q45 228 71 243T125 242T178 243T232 239V260Q127 274 23 260Z" fill="#07394b"/>
+      <path d="M22 253Q44 237 70 252T124 251T177 252T231 248" stroke="#32bfc2" stroke-width="3" fill="none"/>
+      <g stroke="#073243" stroke-linejoin="round" stroke-width="3.6">
+       <path d="M95 222Q75 196 65 206Q73 220 67 236Q84 238 95 222Z" fill="#ff651c"/>
+       <path d="M120 203Q126 186 151 195L155 209M111 233Q116 249 140 242L145 233" fill="#ff7f18"/>
+       <path d="M90 222Q112 192 147 201Q165 204 175 220Q161 242 132 240Q109 239 90 222Z" fill="#fe7523"/>
+       <path d="M119 205Q108 219 119 236L128 238Q119 221 132 201M148 202Q135 221 146 238" fill="#fff1bf" stroke="#fff1bf" stroke-width="4"/>
+       <path d="M90 222Q112 192 147 201Q165 204 175 220Q161 242 132 240Q109 239 90 222Z" fill="none"/>
+       <circle cx="157" cy="215" r="4" fill="#063747" stroke="none"/>
+       <circle cx="184" cy="203" r="5.5" fill="none" stroke-width="2.5"/><circle cx="195" cy="192" r="2.8" fill="#073243" stroke="none"/>
+      </g>
+      <path d="M38 274V96Q38 85 54 81" fill="none" stroke="url(#shine)" stroke-width="12" stroke-linecap="round" opacity=".55"/>
+      <path d="M31 102V290M222 92V290" stroke="#dcffff" stroke-width="2" opacity=".52"/>
+      <path d="M45 64Q127 74 209 64" stroke="#031522" stroke-width="12" opacity=".55"/>
+      <path d="M45 68Q127 78 209 68" stroke="#e7ffff" stroke-width="2" opacity=".5"/>
+     </g>
+     <path d="M34 49H220V59Q127 69 34 59Z" fill="url(#lid)" stroke="#a5451d" stroke-width="2"/>
+     <rect x="30" y="13" width="194" height="41" rx="9" fill="url(#lid)" stroke="#ffba5b" stroke-width="2"/>
+     <rect x="32" y="21" width="190" height="25" rx="3" fill="url(#ridges)"/>
+     <rect x="31" y="11" width="192" height="11" rx="5.5" fill="url(#rim)"/>
+     <path d="M37 14H213" stroke="#ffefb1" stroke-width="2" stroke-linecap="round"/>
+     <path d="M34 48Q127 54 220 48" stroke="#ffda7c" stroke-width="2" opacity=".64"/>
+     <path d="M34 54Q127 60 220 54" stroke="#72260b" stroke-width="2" opacity=".65"/>
+     <path d="M57 22V45" stroke="#fff6ae" stroke-width="9" opacity=".18"/>
+    </svg>
+   </div>
+  </div>
+  <div class="tilt">
+   <div class="ticks" aria-hidden="true"><svg id="ruler" viewBox="0 0 360 24" preserveAspectRatio="none"></svg><i id="needle"></i></div>
+   <output id="tiltReadout" aria-live="off">0°</output>
+   <p id="tiltHint">左右拖曳罐子，預覽餵食</p>
+  </div>
+ </section>
+ <div class="controls">
+  <p class="lead">手機往左或右傾斜超過 <strong>28°</strong> 就能餵魚</p>
+  <button type="button" id="btnConnect" class="primary"><span class="step">1</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6 18 17 12 22V2L18 7 6 18"/></svg><span id="connectLabel">連接魚缸</span></button>
+  <button type="button" id="btnSensor" disabled><span class="step">2</span><svg aria-hidden="true" viewBox="0 0 24 24"><g transform="rotate(24 12 12)"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18H13"/></g><path d="M3 11Q3 6 7 4M21 13Q21 18 17 20"/></svg><span id="sensorLabel">允許傾角感測</span></button>
+  <p id="status" role="status" aria-live="polite">開啟藍牙後，選擇「CyberTank」</p>
+ </div>
+</main>
+<footer>Android 請用 Chrome 開啟　·　iPhone 請用 Bluefy</footer>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canEl=$('can'),wrap=$('canWrap'),badge=$('badge'),readout=$('tiltReadout');
+const btnConnect=$('btnConnect'),btnSensor=$('btnSensor'),statusEl=$('status');
+const quiet=window.matchMedia('(prefers-reduced-motion: reduce)');
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+let seed=385;
+function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
+let grains='';
+for(let y=94;y<338;y+=10){
+  for(let x=8;x<252;x+=12){
+    const px=Math.round(x+rand()*7),py=Math.round(y+rand()*6+5*Math.sin(x/26));
+    grains+='<ellipse cx="'+px+'" cy="'+py+'" rx="'+(5+rand()*2).toFixed(1)+'" ry="5" transform="rotate('+Math.round(rand()*120)+' '+px+' '+py+')" opacity="'+(.67+rand()*.33).toFixed(2)+'" fill="url(#grain)"/>';
+  }
+}
+$('grains').innerHTML=grains;
+for(let i=0;i<32;i++){
+  const b=document.createElement('b'),s=3+rand()**2*14;
+  b.style.cssText='width:'+s+'px;height:'+s+'px;left:'+rand()*100+'%;top:'+rand()*105+'%;animation-delay:-'+rand()*12+'s;animation-duration:'+(4+rand()*8)+'s';
+  $('bubbles').appendChild(b)
+}
+// 與 CoreS3 韌體共用的 GATT 服務和 3 位元組封包。
+const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+const FEED_CHAR_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+const POUR_THRESHOLD = 28;
+const SEND_INTERVAL = 90;
+let ticks='';
+for(let i=-45;i<=45;i++){
+ const hot=Math.abs(i*2)>POUR_THRESHOLD;
+ ticks+='<path d="M'+(180+i*3.93)+' 22v-'+(i%15===0?19:i%5===0?14:7)+'" stroke="'+(hot?'#ffb464':'#8ecade')+'" stroke-width="1.65" opacity="'+(i%5===0 ? .87 : .47)+'"/>';
+}
+$('ruler').innerHTML=ticks;
+let link=null,sensorOn=false,gamma=0,beta=0,pouring=false;
+let pulse=0,awaitSample=0,fall=0,drag=null,busy=false,ready=false;
+function setStatus(text,cls=''){statusEl.textContent=text;statusEl.className=cls}
+function render(){
+ const connected=!!link;
+ badge.textContent=busy?'連接中':connected?'已連線':'尚未連線';
+ badge.className=busy?'busy':connected?'on':'';
+ btnConnect.disabled=busy;
+ btnConnect.className=connected?'done':'primary';
+ $('connectLabel').textContent=busy?'正在連接…':connected?'中斷連線':'連接魚缸';
+ btnSensor.disabled=!connected;
+ btnSensor.className=sensorOn?'done':connected?'primary':'';
+ $('sensorLabel').textContent=sensorOn?'暫停感測':'允許傾角感測';
+ canEl.style.cursor=connected?'default':'grab';
+ showAngle(gamma);
+}
+function showAngle(angle){
+ const live=Math.abs(angle)>POUR_THRESHOLD;
+ canEl.style.transform='rotate('+clamp(angle*1.6,-107,107)+'deg)';
+ $('needle').style.left=(50+angle*49/90)+'%';
+ readout.textContent=Math.round(angle)+'°';
+ readout.classList.toggle('active',live);
+ $('tiltHint').textContent=drag!==null?'預覽中，放開即可回正':!link?'左右拖曳罐子，預覽餵食':
+   !sensorOn?'等待啟用傾角感測':!ready?'等待手機傾角資料…':
+   live?(angle>0?'往右餵食中':'往左餵食中'):'感測中，左右傾斜即可餵魚';
+ if(live&&!fall&&!quiet.matches){
+   const emit=()=>{
+     if(!canEl.animate)return;
+     const right=(drag!==null?drag.angle:gamma)>0;
+     const port=$(right?'portR':'portL').getBoundingClientRect(), box=wrap.getBoundingClientRect();
+     for(let i=0;i<3;i++){
+       const p=document.createElement('i');p.className='pellet';
+       p.style.left=(port.left-box.left-3)+'px';p.style.top=(port.top-box.top-3)+'px';
+       wrap.appendChild(p);
+       const dx=(right?1:-1)*(10+rand()*32);
+       const anim=p.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+dx+'px,48px)',offset:.48,opacity:.99},{transform:'translate('+dx*1.8+'px,145px)',opacity:0}],{duration:620+rand()*180,delay:i*33});
+       anim.onfinish=()=>p.remove();
+     }
+   };
+   emit();fall=setInterval(emit,140)
+ }else if(!live&&fall){clearInterval(fall);fall=0}
+}
+// 預覽不要求權限，也不寫入藍牙。
+canEl.addEventListener('pointerdown',e=>{
+ if(link||busy||drag||!e.isPrimary||e.button!==0)return;
+ drag={x:e.clientX,id:e.pointerId,angle:0};
+ canEl.setPointerCapture(e.pointerId)
+});
+canEl.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ drag.angle=clamp((e.clientX-drag.x)*180/wrap.clientWidth,-90,90);
+ showAngle(drag.angle)
+});
+function endDrag(){if(drag){drag=null;showAngle(0)}}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canEl.addEventListener(type,endDrag);
+
+function resetMotion(){
+ sensorOn=false;ready=false;pouring=false;
+ clearInterval(pulse);clearTimeout(awaitSample);
+ window.removeEventListener('deviceorientation',onTilt);
+ gamma=beta=0;showAngle(0)
+}
+function removeLink(s,message,cls='err'){
+ if(link!==s)return;
+ link=null;
+ s.device.removeEventListener('gattserverdisconnected',s.onDrop);
+ resetMotion();render();setStatus(message,cls);
+ if(s.device.gatt.connected)s.device.gatt.disconnect()
+}
+// 同時間只寫一包。若上一筆仍在傳，停止封包優先於下一次餵食。
+async function flush(s){
+ if(s.sending||s!==link)return;
+ s.sending=true;
+ try{
+   while(s===link&&(s.stop||s.next)){
+     const packet=s.stop||s.next;
+     if(s.stop)s.stop=null;else s.next=null;
+     try{
+       if(s.ch.writeValueWithoutResponse)await s.ch.writeValueWithoutResponse(packet);
+       else await s.ch.writeValue(packet);
+       s.failures=0
+     }catch(e){
+       if(s!==link)return;
+       if(++s.failures>=3||!s.device.gatt.connected){
+         removeLink(s,'傳送失敗，已中斷連線。請重新連接魚缸。');return
+       }
+       if(!packet[2])s.stop=packet;
+       await new Promise(resolve=>setTimeout(resolve,28))
+     }
+   }
+ }finally{s.sending=false}
+}
+function sendFeed(g,b,active){
+ const s=link;if(!s)return;
+ const data=new Int8Array([clamp(Math.round(g),-90,90),clamp(Math.round(b),-90,90),active?1:0]);
+ if(active)s.next=data;
+ else{s.next=null;s.stop=data}
+ flush(s)
+}
+function onTilt(ev){
+ if(!sensorOn||!link||document.hidden)return;
+ if(!Number.isFinite(ev.gamma)){
+   if(pouring)pauseMotion('無法讀取傾角，已暫停感測。','err');
+   return
+ }
+ clearTimeout(awaitSample);
+ if(!ready){ready=true;setStatus('已啟用感測，手機回正就會停止餵食。','ok')}
+ gamma=clamp(ev.gamma,-90,90);beta=Number.isFinite(ev.beta)?ev.beta:0;
+ showAngle(gamma);
+ const active=Math.abs(gamma)>POUR_THRESHOLD;
+ if(active===pouring)return;
+ pouring=active;
+ clearInterval(pulse);
+ sendFeed(gamma,beta,pouring);
+ if(pouring)pulse=setInterval(()=>{if(pouring&&sensorOn)sendFeed(gamma,beta,true)},SEND_INTERVAL)
+}
+function pauseMotion(message,cls=''){
+ if(pouring)sendFeed(0,0,false);
+ resetMotion();render();setStatus(message,cls)
+}
+btnConnect.addEventListener('click',async()=>{
+ if(busy)return;
+ if(link){
+   if(pouring)sendFeed(0,0,false);
+   removeLink(link,'已中斷連線，可重新連接魚缸。','');return
+ }
+ endDrag();
+ if(!window.isSecureContext){setStatus('請使用 HTTPS 網址開啟飼料罐。','err');return}
+ if(!navigator.bluetooth?.requestDevice){setStatus('此瀏覽器不支援藍牙，請用 Android Chrome 或 iPhone Bluefy。','err');return}
+ busy=true;render();setStatus('請在藍牙清單選擇「CyberTank」');
+ let device;
+ try{
+   device=await navigator.bluetooth.requestDevice({
+     filters: [{ name: 'CyberTank' }], optionalServices: [SERVICE_UUID]
+   });
+   const server=await device.gatt.connect();
+   const service=await server.getPrimaryService(SERVICE_UUID);
+   const ch=await service.getCharacteristic(FEED_CHAR_UUID);
+   if(!device.gatt.connected||!(ch.writeValueWithoutResponse||ch.writeValue))throw new Error('GATT');
+   const s={device,ch,sending:false,stop:null,next:null,failures:0};
+   s.onDrop=()=>removeLink(s,'藍牙已斷線，請重新連接魚缸。');
+   link=s;
+   device.addEventListener('gattserverdisconnected',s.onDrop);
+   setStatus('已連上 CyberTank，請允許傾角感測。','ok')
+ }catch(e){
+   if(device?.gatt?.connected)device.gatt.disconnect();
+   setStatus(e.name==='NotFoundError'?'未選擇魚缸，請確認 CyberTank 已開機。':'連線失敗，請確認藍牙已開啟，魚缸未被其他裝置連接。','err')
+ }finally{busy=false;render()}
+});
+btnSensor.addEventListener('click',async()=>{
+ const s=link;if(!s)return;
+ if(sensorOn){pauseMotion('已暫停，點選允許傾角感測可繼續。');return}
+ if(typeof DeviceOrientationEvent==='undefined'){setStatus('這台裝置沒有可用的傾角感測器。','err');return}
+ btnSensor.disabled=true;
+ try{
+   if(typeof DeviceOrientationEvent.requestPermission==='function'){
+     const result=await DeviceOrientationEvent.requestPermission();
+     if(s!==link)return;
+     if(result!=='granted'){setStatus('請在瀏覽器設定允許動作與方向感測。','err');return}
+   }
+   if(s!==link||document.hidden)return;
+   sensorOn=true;ready=false;
+   window.addEventListener('deviceorientation',onTilt);
+   setStatus('請輕輕傾斜手機。','ok');
+   awaitSample=setTimeout(()=>{if(s===link&&sensorOn&&!ready)pauseMotion('收不到傾角資料，請用手機開啟並確認感測權限。','err')},4500)
+ }catch(e){if(s===link)setStatus('無法啟用傾角感測，請檢查權限。','err')}
+ finally{if(s===link)render()}
+});
+function leave(){
+ endDrag();
+ if(link){
+   if(pouring)sendFeed(0,0,false);
+   removeLink(link,'離開畫面時已中斷連線，請重新連接魚缸。','')
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&sensorOn)leave()});
+window.addEventListener('pagehide',leave);
+render();
+</script>
+</body>
+</html>
